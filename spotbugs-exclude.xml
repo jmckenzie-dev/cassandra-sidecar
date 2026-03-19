@@ -67,7 +67,29 @@
 
     <Match>
         <Bug pattern="EI_EXPOSE_REP" />
-        <Class name="org.apache.cassandra.sidecar.client.HttpResponseImpl" />
+        <Or>
+            <Class name="org.apache.cassandra.sidecar.client.HttpResponseImpl" />
+            <!-- client-common DTOs: Jackson-deserialized response/request payloads exposed via getters.
+                 Defensive copies add overhead with no security benefit for these read-only value objects.
+                 Surfaced when SpotBugs was bumped from 4.2.3 to 4.9.8. -->
+            <Class name="org.apache.cassandra.sidecar.common.request.data.CreateRestoreJobRequestPayload" />
+            <Class name="org.apache.cassandra.sidecar.common.request.data.RepairPayload" />
+            <Class name="org.apache.cassandra.sidecar.common.request.data.UpdateRestoreJobRequestPayload" />
+            <Class name="org.apache.cassandra.sidecar.common.response.CompactionStatsResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.ConnectedClientStatsResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.ListCdcSegmentsResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.ListOperationalJobsResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.ListSnapshotFilesResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.LiveMigrationTaskResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.NodeSettings" />
+            <Class name="org.apache.cassandra.sidecar.common.response.TokenRangeReplicasResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.TokenRangeReplicasResponse$ReplicaInfo" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.ClientConnectionEntry" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.CompactionInfo" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.RestoreJobProgressResponsePayload" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.RestoreJobSummaryResponsePayload" />
+            <Class name="org.apache.cassandra.sidecar.common.response.v2.V2NodeSettings" />
+        </Or>
     </Match>
 
     <Match>
@@ -75,6 +97,19 @@
         <Or>
             <Class name="org.apache.cassandra.sidecar.client.HttpResponseImpl" />
             <Class name="org.apache.cassandra.testing.utils.tls.CertificateBundle" />
+            <!-- See EI_EXPOSE_REP comment above for rationale. -->
+            <Class name="org.apache.cassandra.sidecar.common.request.data.CreateRestoreJobRequestPayload" />
+            <Class name="org.apache.cassandra.sidecar.common.request.data.UpdateRestoreJobRequestPayload" />
+            <Class name="org.apache.cassandra.sidecar.common.response.CompactionStatsResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.ConnectedClientStatsResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.LiveMigrationTaskResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.TokenRangeReplicasResponse" />
+            <Class name="org.apache.cassandra.sidecar.common.response.TokenRangeReplicasResponse$ReplicaInfo" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.ClientConnectionEntry" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.CompactionInfo" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.RestoreJobProgressResponsePayload" />
+            <Class name="org.apache.cassandra.sidecar.common.response.data.RestoreJobSummaryResponsePayload" />
+            <Class name="org.apache.cassandra.sidecar.common.response.v2.V2NodeSettings" />
         </Or>
     </Match>
 
@@ -138,6 +173,20 @@
             <Class name="org.apache.cassandra.sidecar.testing.bytebuddy.BBHelperMovingNode" /><!-- Test code -->
             <Class name="org.apache.cassandra.sidecar.testing.bytebuddy.BBHelperJoiningNode" /><!-- Test code -->
             <Class name="org.apache.cassandra.sidecar.testing.bytebuddy.BBHelperLeavingNode" /><!-- Test code -->
+        </Or>
+    </Match>
+
+    <!-- CT_CONSTRUCTOR_THROW: SpotBugs 4.8+ flags constructors that throw as a potential finalizer
+         attack vector. The throws here are straightforward IllegalArgumentException guards on invalid
+         input — not security-sensitive operations. Accepted risk. -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW" />
+        <Or>
+            <Class name="org.apache.cassandra.sidecar.client.SimpleSidecarInstancesProvider" />
+            <Class name="org.apache.cassandra.sidecar.client.SidecarInstanceImpl" />
+            <Class name="org.apache.cassandra.sidecar.common.request.LiveMigrationDataCopyRequest" />
+            <Class name="org.apache.cassandra.sidecar.common.request.UploadSSTableRequest" />
+            <Class name="org.apache.cassandra.sidecar.common.response.LiveMigrationStatus" />
         </Or>
     </Match>
 

@@ -21,6 +21,7 @@ package org.apache.cassandra.sidecar.routes;
 import java.util.concurrent.TimeUnit;
 
 import com.google.common.util.concurrent.Uninterruptibles;
+
 import org.junit.jupiter.api.Test;
 
 import io.vertx.core.buffer.Buffer;

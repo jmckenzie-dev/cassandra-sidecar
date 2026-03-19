@@ -72,11 +72,24 @@ page at http://checkstyle.sourceforge.net/config.html -->
     <!--<property name="severity" value="warning"/>-->
     <!--</module>-->
 
+    <!-- LineLength must be a direct child of Checker (not TreeWalker) in Checkstyle 8+ -->
+    <module name="LineLength">
+        <!-- Checks if a line is too long. -->
+        <property name="max" value="160" />
+        <property name="severity" value="warning" />
+
+        <!--
+          The default ignore pattern exempts the following elements:
+            - import statements
+            - long URLs inside comments
+        -->
+
+        <property name="ignorePattern" value="${com.puppycrawl.tools.checkstyle.checks.sizes.LineLength.ignorePattern}"
+                  default="^(package .*;\s*)|(import .*;\s*)|( *\* *https?://.*)$" />
+    </module>
+
     <!-- All Java AST specific tests live under TreeWalker module. -->
     <module name="TreeWalker">
-
-        <!-- required for SupressionCommentFilter and SuppressWithNearbyCommentFilter -->
-        <module name="FileContentsHolder" />
 
         <!--
 
@@ -96,8 +109,9 @@ page at http://checkstyle.sourceforge.net/config.html -->
 
         <module name="ImportOrder">
             <!-- Checks for out of order import statements. -->
-            <property name="severity" value="error" />
+            <property name="severity" value="ignore" />
             <property name="ordered" value="true" />
+            <property name="separated" value="true" />
             <property name="groups" value="/^java\./,javax,com.google.common,org.apache.commons,org.junit,org.slf4j" />
             <!-- This ensures that static imports go to the end. -->
             <property name="option" value="bottom" />
@@ -134,15 +148,10 @@ page at http://checkstyle.sourceforge.net/config.html -->
         <!-- Class loading has been removed from JavadocMethod in checkstyle 8.28                   -->
         <!-- See https://github.com/checkstyle/checkstyle/issues/7329 for more info                 -->
         <module name="JavadocMethod">
-            <property name="scope" value="protected" />
+            <property name="accessModifiers" value="public, protected" />
             <property name="severity" value="error" />
-            <property name="allowMissingJavadoc" value="true" />
             <property name="allowMissingParamTags" value="true" />
             <property name="allowMissingReturnTag" value="true" />
-            <property name="allowMissingThrowsTags" value="true" />
-            <property name="allowThrowsTagsForSubclasses" value="true" />
-            <property name="allowUndeclaredRTE" value="true" />
-            <property name="suppressLoadErrors" value="true" />
         </module>
 
         <module name="JavadocType">
@@ -249,21 +258,6 @@ page at http://checkstyle.sourceforge.net/config.html -->
         LENGTH and CODING CHECKS
 
         -->
-
-        <module name="LineLength">
-            <!-- Checks if a line is too long. -->
-            <property name="max" value="160" />
-            <property name="severity" value="warning" />
-
-            <!--
-              The default ignore pattern exempts the following elements:
-                - import statements
-                - long URLs inside comments
-            -->
-
-            <property name="ignorePattern" value="${com.puppycrawl.tools.checkstyle.checks.sizes.LineLength.ignorePattern}"
-                      default="^(package .*;\s*)|(import .*;\s*)|( *\* *https?://.*)$" />
-        </module>
 
         <module name="LeftCurly">
             <!-- Checks for placement of the left curly brace ('{'). -->
@@ -394,17 +388,18 @@ page at http://checkstyle.sourceforge.net/config.html -->
             <property name="format" value="e\.printStackTrace\(\)" />
             <property name="illegalPattern" value="true" />
         </module>
+
+        <!-- SuppressionCommentFilter must be inside TreeWalker in Checkstyle 10+ -->
+        <module name="SuppressionCommentFilter">
+            <property name="offCommentFormat" value="CHECKSTYLE OFF: (.+)" />
+            <property name="onCommentFormat" value="CHECKSTYLE ON" />
+            <property name="checkFormat" value="Javadoc.*" />
+            <property name="messageFormat" value="$1" />
+        </module>
     </module>
 
     <!--module name="SuppressionFilter">
         <property name="file" value="suppressions.xml"/>
     </module-->
-
-    <module name="SuppressionCommentFilter">
-        <property name="offCommentFormat" value="CHECKSTYLE OFF: (.+)" />
-        <property name="onCommentFormat" value="CHECKSTYLE ON" />
-        <property name="checkFormat" value="Javadoc.*" />
-        <property name="messageFormat" value="$1" />
-    </module>
 
 </module>

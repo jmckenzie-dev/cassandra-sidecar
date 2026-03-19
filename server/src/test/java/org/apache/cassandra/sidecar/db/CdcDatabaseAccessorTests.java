@@ -409,7 +409,7 @@ class CdcDatabaseAccessorTests
         PreparedStatement insertStmt = mock(PreparedStatement.class);
         BoundStatement insertBound = mock(BoundStatement.class);
         ArgProvider insertArgs = new ArgProvider();
-        when(insertStmt.bind(any())).thenAnswer(invocationOnMock -> {
+        when(insertStmt.bind(any(Object[].class))).thenAnswer(invocationOnMock -> {
             insertArgs.args = invocationOnMock.getArguments();
             return insertBound;
         });
@@ -418,7 +418,7 @@ class CdcDatabaseAccessorTests
         PreparedStatement selectStmt = mock(PreparedStatement.class);
         BoundStatement selectBound = mock(BoundStatement.class);
         ArgProvider selectArgs = new ArgProvider();
-        when(selectStmt.bind(any())).thenAnswer(invocationOnMock -> {
+        when(selectStmt.bind(any(Object[].class))).thenAnswer(invocationOnMock -> {
             selectArgs.args = invocationOnMock.getArguments();
             return selectBound;
         });

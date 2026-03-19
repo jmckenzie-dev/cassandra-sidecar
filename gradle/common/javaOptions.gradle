@@ -42,3 +42,6 @@ project.ext.JDK11_OPTIONS = ['-Djdk.attach.allowAttachSelf=true',
                              '--add-opens', 'java.base/jdk.internal.util.jar=ALL-UNNAMED',
                              '--add-opens', 'java.rmi/sun.rmi.transport.tcp=ALL-UNNAMED', //java17
                              '--add-opens', 'jdk.management/com.sun.management.internal=ALL-UNNAMED']
+
+project.ext.JDK21_OPTIONS = ['-XX:+UseZGC',
+                              '-XX:+ZGenerational']

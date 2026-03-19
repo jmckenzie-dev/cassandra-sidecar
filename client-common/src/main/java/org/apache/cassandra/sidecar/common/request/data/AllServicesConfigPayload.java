@@ -20,6 +20,7 @@ package org.apache.cassandra.sidecar.common.request.data;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 

@@ -153,7 +153,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: ["11", "17"]
+        java: ["11", "17", "21"]
 
     steps:
       - name: Checkout repository
@@ -216,8 +216,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: ["11", "17"]
-        cassandra: ["4.0", "4.1", "5.0", "5.1"]
+        java: ["11", "17", "21"]
+        cassandra: ["4.0", "4.1", "5.0", "5.1", "6.0-SNAPSHOT"]
         include:
           - cassandra: "4.0"
             dtestVersion: "4.0.20"
@@ -227,12 +227,23 @@ jobs:
             dtestVersion: "5.0.6"
           - cassandra: "5.1"
             dtestVersion: "5.1"
+          - cassandra: "6.0-SNAPSHOT"
+            dtestVersion: "6.0-SNAPSHOT"
         # Exclude jdk17 for 4.0/4.1 as they don't support 17
+        # Exclude jdk21 for all but trunk (C* 6.0+); Cassandra 4.x/5.x don't support JDK 21
         exclude:
           - cassandra: "4.0"
             java: "17"
           - cassandra: "4.1"
             java: "17"
+          - cassandra: "4.0"
+            java: "21"
+          - cassandra: "4.1"
+            java: "21"
+          - cassandra: "5.0"
+            java: "21"
+          - cassandra: "5.1"
+            java: "21"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -306,8 +317,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: ["11", "17"]
-        cassandra: ["4.0", "4.1", "5.0", "5.1"]
+        java: ["11", "17", "21"]
+        cassandra: ["4.0", "4.1", "5.0", "5.1", "6.0-SNAPSHOT"]
         include:
           - cassandra: "4.0"
             dtestVersion: "4.0.16"
@@ -317,12 +328,23 @@ jobs:
             dtestVersion: "5.0.3"
           - cassandra: "5.1"
             dtestVersion: "5.1"
+          - cassandra: "6.0-SNAPSHOT"
+            dtestVersion: "6.0-SNAPSHOT"
         # Exclude jdk17 for 4.0/4.1 as they don't support 17
+        # Exclude jdk21 for all but trunk (C* 6.0+); Cassandra 4.x/5.x don't support JDK 21
         exclude:
           - cassandra: "4.0"
             java: "17"
           - cassandra: "4.1"
             java: "17"
+          - cassandra: "4.0"
+            java: "21"
+          - cassandra: "4.1"
+            java: "21"
+          - cassandra: "5.0"
+            java: "21"
+          - cassandra: "5.1"
+            java: "21"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5

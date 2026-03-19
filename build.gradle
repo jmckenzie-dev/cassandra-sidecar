@@ -121,12 +121,26 @@ allprojects {
     apply plugin: 'jacoco'
     apply plugin: 'checkstyle'
 
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(
+                propertyWithDefault("jdkToolchain", JavaVersion.current().majorVersion).toString().toInteger()
+            )
+        }
+    }
+
     // do not run spot-bug on test-specific sub-projects
     if (!it.name.startsWith('integration-') && !it.name.startsWith("test-")) {
         apply plugin: "com.github.spotbugs"
         spotbugs {
-            toolVersion = '4.2.3'
+            toolVersion = '4.9.8'
             excludeFilter = file("${project.rootDir}/spotbugs-exclude.xml")
+        }
+        tasks.withType(SpotBugsTask).configureEach {
+            reports {
+                html { required = true }
+                xml  { required = true }
+            }
         }
         codeCheckTasks.dependsOn(tasks.withType(SpotBugsTask))
         tasks.withType(Test) {
@@ -143,7 +157,11 @@ allprojects {
     }
 
     checkstyle {
-        toolVersion '7.8.1'
+        // Checkstyle 10.21+ requires Java 21 (class file version 65). Use the last
+        // Java-11-compatible release (10.20.2) when building with JDK < 21.
+        def jdkVersion = rootProject.ext.propertyWithDefault("jdkToolchain", JavaVersion.current().majorVersion)
+                                        .toString().toInteger()
+        toolVersion jdkVersion >= 21 ? '13.3.0' : '10.20.2'
         configFile file("${project.rootDir}/checkstyle.xml")
     }
 
@@ -195,13 +213,21 @@ startScripts {
                               "-Dsidecar.config=" + confFile,
                               "-Dlogback.configurationFile=" + logbackConfFile,
                               "-Dvertx.logger-delegate-factory-class-name=io.vertx.core.logging.SLF4JLogDelegateFactory"]
+        // Inject runtime ZGC detection: ZGC flags are applied only when the runtime JVM is JDK 21+.
+        // This supports the case where the sidecar is built with JDK 11 but deployed on JDK 21.
+        def zgcSnippet = """
+# Detect JDK version and enable generational ZGC for JDK 21+
+JAVA_MAJOR_VERSION=\$("\$JAVACMD" -version 2>&1 | head -1 | sed -E 's/.*"([0-9]+).*/\\1/')
+if [ "\$JAVA_MAJOR_VERSION" -ge 21 ] 2>/dev/null; then
+    DEFAULT_JVM_OPTS="\$DEFAULT_JVM_OPTS -XX:+UseZGC -XX:+ZGenerational"
+fi"""
         unixScript.text = unixScript.text.replace("DEFAULT_JVM_OPTS='\"PLACEHOLDER\"'",
-                "DEFAULT_JVM_OPTS=\"${defaultJvmOpts.join(" ")}\"")
+                "DEFAULT_JVM_OPTS=\"${defaultJvmOpts.join(" ")}\"" + zgcSnippet)
         windowsScript.delete()
     }
 }
 
-apply from: "${project.rootDir}/gradle/common/java11Options.gradle"
+apply from: "${project.rootDir}/gradle/common/javaOptions.gradle"
 
 run {
     def confFile = System.getProperty("sidecar.config", "file:" + File.separator + File.separator + "$projectDir/conf/sidecar.yaml")
@@ -211,6 +237,9 @@ run {
                "-Dlogback.configurationFile=./conf/logback.xml",
                "-Dvertx.logger-delegate-factory-class-name=io.vertx.core.logging.SLF4JLogDelegateFactory"]
     jvmArgs += project.ext.JDK11_OPTIONS
+    if (JavaVersion.current().compareTo(JavaVersion.VERSION_21) >= 0) {
+        jvmArgs(project.ext.JDK21_OPTIONS)
+    }
 }
 
 distributions {
@@ -371,8 +400,8 @@ tasks.register('buildIgnoreRatList', Exec) {
     description 'Builds a list of ignored files for the rat task from the unversioned git files'
     commandLine 'bash', '-c', "git clean --force -d --dry-run -x | cut -c 14-"
     doFirst {
-        mkdir(buildDir)
-        standardOutput new FileOutputStream("${buildDir}/.rat-excludes.txt")
+        mkdir(layout.buildDirectory)
+        standardOutput new FileOutputStream(new File(layout.buildDirectory.get().asFile, ".rat-excludes.txt"))
     }
     // allows task to fail when git/cut commands are unavailable or fail
     ignoreExitValue = true
@@ -380,7 +409,7 @@ tasks.register('buildIgnoreRatList', Exec) {
 
 rat {
     doFirst {
-        def excludeFilePath = Paths.get("${buildDir}/.rat-excludes.txt")
+        def excludeFilePath = Paths.get(layout.buildDirectory.get().asFile.absolutePath, ".rat-excludes.txt")
         def excludeLines = Files.readAllLines(excludeFilePath)
         excludeLines.each { line ->
             if (line.endsWith("/")) {

@@ -90,7 +90,7 @@ class CdcRawDirectorySpaceCleanerTest
     {
         TimeProvider timeProvider = TimeProvider.DEFAULT_TIME_PROVIDER;
         SystemViewsDatabaseAccessor systemViewsDatabaseAccessor = mock(SystemViewsDatabaseAccessor.class);
-        when(systemViewsDatabaseAccessor.getSettings(any()))
+        when(systemViewsDatabaseAccessor.getSettings(any(String[].class)))
         .thenAnswer((Answer<Map<String, String>>) invocation -> Map.of("cdc_total_space", "1MiB"));
         when(systemViewsDatabaseAccessor.cdcTotalSpaceBytesSetting()).thenCallRealMethod();
         CdcConfiguration cdcConfiguration = new CdcConfigurationImpl();

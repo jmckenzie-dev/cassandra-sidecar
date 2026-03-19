@@ -249,16 +249,23 @@ class CassandraSidecarDaemonTest
     void clearLogDirectory()
     {
         Path logsDirectory = testDir.resolve("logs");
-        if (Files.exists(logsDirectory))
+        try
         {
-            try (Stream<Path> logFiles = Files.walk(logsDirectory))
+            if (Files.exists(logsDirectory))
             {
-                logFiles.map(Path::toFile).forEach(File::delete);
+                try (Stream<Path> logFiles = Files.walk(logsDirectory))
+                {
+                    logFiles.map(Path::toFile).forEach(File::delete);
+                }
             }
-            catch (Exception e)
-            {
-                throw new RuntimeException("Unable to clear all files in the log directory", e);
-            }
+            // Re-create the directory in case it was deleted above (Files.walk yields the
+            // root directory itself first; File.delete succeeds on an empty directory).
+            // Logback's RollingFileAppender silently fails when the parent directory is missing.
+            Files.createDirectories(logsDirectory);
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException("Unable to clear log directory", e);
         }
     }
 }

@@ -41,12 +41,12 @@ plugins {
 }
 apply from: "$rootDir/gradle/common/publishing.gradle"
 
+sourceCompatibility = JavaVersion.VERSION_11
+
 // Configure SmallRye OpenAPI plugin
 generateOpenApiSpec {
     outputDirectory = layout.buildDirectory.dir('resources/main/openapi')
 }
-
-sourceCompatibility = JavaVersion.VERSION_11
 
 // add additional test source set
 sourceSets {
@@ -80,7 +80,7 @@ configurations {
     containerTestImplementation.extendsFrom testImplementation
 }
 
-apply from: "${project.rootDir}/gradle/common/java11Options.gradle"
+apply from: "${project.rootDir}/gradle/common/javaOptions.gradle"
 
 dependencies {
     compileOnly('org.jetbrains:annotations:23.0.0')
@@ -169,8 +169,8 @@ dependencies {
     }
 
     testImplementation('com.datastax.cassandra:cassandra-driver-core:3.11.3:tests')
-    testImplementation('org.mockito:mockito-core:4.10.0')
-    testImplementation('org.mockito:mockito-inline:4.10.0')
+    testImplementation('org.mockito:mockito-core:5.22.0')
+    // mockito-inline was merged into mockito-core in Mockito 5.x; no separate artifact needed
     testImplementation("io.vertx:vertx-junit5:${project.vertxVersion}")
     testImplementation("com.auth0:java-jwt:4.4.0")
     testImplementation(testFixtures(project(":client-common")))
@@ -188,7 +188,7 @@ dependencies {
     testFixturesApi(testFixtures(project(":vertx-auth-mtls")))
     testFixturesImplementation("io.vertx:vertx-junit5:${project.vertxVersion}")
     testFixturesImplementation("com.google.inject:guice:${guiceVersion}")
-    testFixturesImplementation('org.mockito:mockito-core:4.10.0')
+    testFixturesImplementation('org.mockito:mockito-core:5.22.0')
     testFixturesImplementation("org.junit.jupiter:junit-jupiter-api:${project.junitVersion}")
     testFixturesImplementation("org.junit.jupiter:junit-jupiter-params:${project.junitVersion}")
     testFixturesImplementation("org.assertj:assertj-core:3.24.2")
@@ -217,6 +217,9 @@ test {
     if (JavaVersion.current().isJava11Compatible()) {
         jvmArgs(project.ext.JDK11_OPTIONS)
         println("JVM arguments for $project.name are $allJvmArgs")
+    }
+    if (JavaVersion.current().compareTo(JavaVersion.VERSION_21) >= 0) {
+        jvmArgs(project.ext.JDK21_OPTIONS)
     }
 
     systemProperty "vertxweb.environment", "dev"
@@ -249,6 +252,9 @@ tasks.register("containerTest", Test) {
         jvmArgs(project.ext.JDK11_OPTIONS)
         println("JVM arguments for $project.name are $allJvmArgs")
     }
+    if (JavaVersion.current().compareTo(JavaVersion.VERSION_21) >= 0) {
+        jvmArgs(project.ext.JDK21_OPTIONS)
+    }
 
     useJUnitPlatform()
     reports {
@@ -270,7 +276,11 @@ tasks.register("containerTest", Test) {
 
 jib {
     from {
-        image = 'gcr.io/distroless/java11-debian11@sha256:56ffee16297ae1d3484bd47575cacd8102e5ba2be425a7772b3f8ad0d48def3b'
+        def jdkVersion = rootProject.ext.propertyWithDefault("jdkToolchain",
+            JavaVersion.current().majorVersion).toString().toInteger()
+        image = jdkVersion >= 21
+            ? 'gcr.io/distroless/java21-debian12'
+            : 'gcr.io/distroless/java11-debian11@sha256:56ffee16297ae1d3484bd47575cacd8102e5ba2be425a7772b3f8ad0d48def3b'
     }
     to {
         image = "cassandra-sidecar:${project.version}"

@@ -26,7 +26,7 @@ plugins {
     id 'java-test-fixtures'
 }
 apply from: "$rootDir/gradle/common/publishing.gradle"
-apply from: "${project.rootDir}/gradle/common/java11Options.gradle"
+apply from: "${project.rootDir}/gradle/common/javaOptions.gradle"
 
 sourceCompatibility = JavaVersion.VERSION_11
 
@@ -35,6 +35,9 @@ test {
     if (JavaVersion.current().isJava11Compatible()) {
         jvmArgs(project.ext.JDK11_OPTIONS)
         println("JVM arguments for $project.name are $allJvmArgs")
+    }
+    if (JavaVersion.current().compareTo(JavaVersion.VERSION_21) >= 0) {
+        jvmArgs(project.ext.JDK21_OPTIONS)
     }
     maxParallelForks = Runtime.runtime.availableProcessors().intdiv(2) ?: 1
     reports {

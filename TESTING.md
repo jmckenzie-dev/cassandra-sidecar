@@ -36,8 +36,9 @@ This document provides a comprehensive guide to running tests for the Apache Cas
 
 ### Required Software
 
-1. **Java 11 or higher**
-2. **Docker** for running integration tests that leverage the S3MockContainer to test the S3 client. Unless your test requires the S3 Mock Container, please create a unit or integration test. 
+1. **Java 11 or higher** — JDK 21 is also supported and enables Generational ZGC at runtime.
+   The build toolchain defaults to the current JDK; override with `-PjdkToolchain=21` to compile with JDK 21.
+2. **Docker** for running integration tests that leverage the S3MockContainer to test the S3 client. Unless your test requires the S3 Mock Container, please create a unit or integration test.
 3. **Git** for cloning repositories
 
 ### Build Prerequisites
@@ -255,7 +256,39 @@ Integration tests use a dedicated logback configuration:
 
 ### JVM Options
 
-Tests running on Java 11+ automatically receive optimized JVM arguments defined in `gradle/common/java11Options.gradle`.
+Tests running on Java 11+ automatically receive JPMS `--add-exports`/`--add-opens` arguments defined in
+`gradle/common/javaOptions.gradle`. Tests running on JDK 21+ additionally receive `-XX:+UseZGC -XX:+ZGenerational`
+to enable Generational ZGC.
+
+### JDK 21 and Generational ZGC
+
+The sidecar can be **built** with JDK 11 and **run** on JDK 21 — these are independent.
+
+#### Building with a specific JDK toolchain
+
+```bash
+# Build using JDK 21 toolchain (Gradle will auto-provision if not installed)
+./gradlew build -x integrationTest -PjdkToolchain=21
+```
+
+#### Running with JDK 21
+
+When JDK 21 is on your `PATH`, the generated start script automatically detects the runtime JDK
+version and enables Generational ZGC:
+
+```bash
+./gradlew run     # runs with JDK 21 ZGC if java -version reports 21+
+```
+
+The generated `build/install/cassandra-sidecar/bin/cassandra-sidecar` script includes runtime
+detection logic that appends `-XX:+UseZGC -XX:+ZGenerational` when the JVM is JDK 21+.
+
+#### Building the Docker image with JDK 21
+
+```bash
+# Uses gcr.io/distroless/java21-debian12 base image
+./gradlew :server:jibDockerBuild -PjdkToolchain=21
+```
 
 ## Development Testing
 
@@ -385,7 +418,7 @@ For resource-intensive tests:
 #### Java Version Issues
 - Verify Java 11+ compatibility
 - Check JVM arguments in CI environments
-- Review JVM options defined in [gradle/common/java11Options.gradle](gradle/common/java11Options.gradle)
+- Review JVM options defined in [gradle/common/javaOptions.gradle](gradle/common/javaOptions.gradle)
 
 ## Additional Resources
 
